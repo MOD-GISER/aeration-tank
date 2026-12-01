@@ -8,10 +8,10 @@ window.TANK_CONFIG = {
   layers: {
     raft:     { name: 'Raft (top +1.15)',          color: '#b8bec6', visible: true },
     pcc:      { name: 'PCC (blinding)',            color: '#6f7780', visible: true },
-    walls:    { name: 'Walls & end walls',         color: '#8d9aa8', visible: true },
     baffles:  { name: 'Baffle walls',              color: '#5b8fbf', visible: true },
     columns:  { name: 'Columns C3 (baffles)',      color: '#c9a66b', visible: true },
-    channels: { name: 'Inlet / outlet channels',   color: '#4ea39a', visible: true },
+    inlet:    { name: 'Inlet channels (north, west leg, T2 troughs, north end wall)', color: '#2f9e8f', visible: true },
+    outlet:   { name: 'Outlet channels (south, T1 troughs, south end wall)',          color: '#7b61c9', visible: true },
     supports: { name: 'Channel supports',          color: '#d98c5f', visible: true }
   },
   grids:   { color: '#d8334a', visible: true },    // axes 1..10 and A..F (from the drawing)
