@@ -12,6 +12,8 @@ window.TANK_CONFIG = {
     columns:  { name: 'Columns C3 (baffles)',      color: '#c9a66b', visible: true },
     inlet:    { name: 'Inlet channels (north, west leg, T2 troughs, north end wall)', color: '#2f9e8f', visible: true },
     outlet:   { name: 'Outlet channels (south, T1 troughs, south end wall)',          color: '#7b61c9', visible: true },
+    chamber:  { name: 'Distribution chamber (plan walls; top level assumed)', color: '#c9a227', visible: true },
+    handrail: { name: 'Handrail (plan position; height assumed)', color: '#d6336c', visible: true },
     supports: { name: 'Channel supports',          color: '#d98c5f', visible: true }
   },
   grids:   { color: '#d8334a', visible: true },    // axes 1..10 and A..F (from the drawing)
