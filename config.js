@@ -14,7 +14,6 @@ window.TANK_CONFIG = {
     outlet:   { name: 'Outlet channels (south, T1 troughs, south end wall)',          color: '#7b61c9', visible: true },
     chamber:  { name: 'Distribution chamber (plan walls; top level assumed)', color: '#c9a227', visible: true },
     handrail: { name: 'Handrail (plan position; height assumed)', color: '#d6336c', visible: true },
-    stairs:   { name: 'Stairs 1-3 (plan from DD-001-02; levels adopted, confirm)', color: '#8d99a6', visible: true },
     supports: { name: 'Channel supports',          color: '#d98c5f', visible: true }
   },
   grids:   { color: '#d8334a', visible: true },    // axes 1..10 and A..F (from the drawing)
