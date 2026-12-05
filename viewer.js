@@ -131,7 +131,11 @@ const cam={tx:0,ty:0,tz:0,dist:300,az:-60,el:35,ortho:C.defaults.ortho};
 let cutOn=C.defaults.cutOn,cutZ=9;
 function fit(){const b=bounds;cam.tx=(b.lo[0]+b.hi[0])/2;cam.ty=(b.lo[1]+b.hi[1])/2;cam.tz=(b.lo[2]+b.hi[2])/2;cam.dist=Math.hypot(b.hi[0]-b.lo[0],b.hi[1]-b.lo[1])*0.95;}
 function setView(v){if(v==='plan'){cam.el=89.9;cam.az=-90;cam.ortho=true;}else if(v==='3d'){cam.el=32;cam.az=-62;cam.ortho=false;}fit();syncUI();}
+const walk={on:false,x:0,y:0,z:0,yaw:0,pitch:0,keys:{},eyeH:1.7,speed:4};
+const WFLOOR=(C.walkFloor!==undefined?C.walkFloor:(C.refZ!==undefined?C.refZ:1.15));
+const NOSOLID=new Set(['handrail','pcc']);
 function matrices(){
+ if(walk.on){const w=cv.clientWidth,h=cv.clientHeight,asp=w/h,cp=Math.cos(walk.pitch),eye=[walk.x,walk.y,walk.z];const V=M.look(eye,[eye[0]+cp*Math.cos(walk.yaw),eye[1]+cp*Math.sin(walk.yaw),eye[2]+Math.sin(walk.pitch)],[0,0,1]);const P=M.persp(rad(65),asp,0.08,4000);return{V,P,VP:M.mul(P,V),eye};}
  const w=cv.clientWidth,h=cv.clientHeight,asp=w/h;const el=rad(cam.el),az=rad(cam.az);
  const eye=[cam.tx+cam.dist*Math.cos(el)*Math.cos(az),cam.ty+cam.dist*Math.cos(el)*Math.sin(az),cam.tz+cam.dist*Math.sin(el)];
  const V=M.look(eye,[cam.tx,cam.ty,cam.tz],[0,0,1]);
@@ -143,8 +147,8 @@ function ray(px,py,m){const inv=M.inv(m.VP);const nx=px/cv.clientWidth*2-1,ny=1-
  const a=M.tp(inv,nx,ny,-1,1),b=M.tp(inv,nx,ny,1,1);const A=[a[0]/a[3],a[1]/a[3],a[2]/a[3]],B=[b[0]/b[3],b[1]/b[3],b[2]/b[3]];
  let d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]];const l=Math.hypot(d[0],d[1],d[2]);d=d.map(x=>x/l);return{o:A,d};}
 function hitBox(r,mn,mx){let t0=0,t1=1e12;for(let i=0;i<3;i++){const inv=1/(r.d[i]||1e-12);let a=(mn[i]-r.o[i])*inv,b=(mx[i]-r.o[i])*inv;if(a>b){const t=a;a=b;b=t;}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false;}return true;}
-function rayHit(r,cz){let best=1e12,bel=null;
- for(const e of EL){if(!vis[e.l])continue;if(!hitBox(r,e.mn,e.mx))continue;const P=e.pos;
+function rayHit(r,cz,solid){let best=1e12,bel=null;
+ for(const e of EL){if(!vis[e.l])continue;if(solid&&NOSOLID.has(e.l))continue;if(!hitBox(r,e.mn,e.mx))continue;const P=e.pos;
   for(let t=0;t<e.nt;t++){const o=t*9;
    const e1x=P[o+3]-P[o],e1y=P[o+4]-P[o+1],e1z=P[o+5]-P[o+2],e2x=P[o+6]-P[o],e2y=P[o+7]-P[o+1],e2z=P[o+8]-P[o+2];
    const hx=r.d[1]*e2z-r.d[2]*e2y,hy=r.d[2]*e2x-r.d[0]*e2z,hz=r.d[0]*e2y-r.d[1]*e2x;const a=e1x*hx+e1y*hy+e1z*hz;if(Math.abs(a)<1e-12)continue;
@@ -236,6 +240,24 @@ function draw(){
  for(;k<labEls.length;k++)labEls[k].style.display='none';
  placePop(m);
 }
+// ---------------------------------------------------------------- walk-through (walls are solid; hide a layer to walk through it)
+function blocked(dx,dy,dz){const L=Math.hypot(dx,dy,dz);if(L<1e-9)return false;const d=[dx/L,dy/L,dz/L],pad=0.45;
+ for(const h of [0,-0.9*zEx]){const z0=Math.max(walk.z+h,(WFLOOR+0.2)*zEx);const hit=rayHit({o:[walk.x,walk.y,z0],d},1e9,true);if(hit&&hit.t<L+pad)return true;}return false;}
+function walkMove(f,s,u){const c=Math.cos(walk.yaw),n=Math.sin(walk.yaw);const dx=c*f-n*s,dy=n*f+c*s;
+ if(!blocked(dx,dy,0)){walk.x+=dx;walk.y+=dy;}else{if(!blocked(dx,0,0))walk.x+=dx;else if(!blocked(0,dy,0))walk.y+=dy;}
+ if(u&&!blocked(0,0,u))walk.z+=u;walk.z=Math.max(walk.z,(WFLOOR+0.3)*zEx);}
+let lastT=0,looping=false;
+function loop(){if(looping)return;looping=true;lastT=performance.now();const step=now=>{const dt=Math.min(0.1,(now-lastT)/1000);lastT=now;if(!walk.on){looping=false;return;}
+ const k=walk.keys,sp=walk.speed*(k.Shift?3:1);
+ const f=(k.w||k.ArrowUp||k.fwd?1:0)-(k.s||k.ArrowDown||k.back?1:0),s=(k.d||k.ArrowRight||k.right?1:0)-(k.a||k.ArrowLeft||k.left?1:0),u=(k.e||k.up?1:0)-(k.q||k.down?1:0);
+ if(f||s||u)walkMove(f*sp*dt,s*sp*dt,u*sp*dt*0.6);req();
+ if(Object.values(k).some(x=>x))requestAnimationFrame(step);else looping=false;};requestAnimationFrame(step);}
+function walkUI(){const h=$('walkhud');h.style.display=walk.on?'flex':'none';$('bwalk').classList.toggle('on',walk.on);}
+function enterWalk(){walk.x=cam.tx;walk.y=cam.ty;walk.z=(WFLOOR+walk.eyeH)*zEx;walk.yaw=rad(cam.az+180);walk.pitch=0;walk.on=true;cam.ortho=false;picks=[];selEl=null;renderPop();walkUI();req();}
+function exitWalk(){walk.on=false;walk.keys={};cam.tx=walk.x;cam.ty=walk.y;cam.tz=walk.z;cam.dist=Math.max(30,cam.dist);cam.az=deg(walk.yaw)+180;cam.el=30;walkUI();syncUI();}
+window.addEventListener('keydown',e=>{if(!walk.on||/INPUT|SELECT|TEXTAREA/.test((e.target.tagName||'')))return;const k=e.key.length===1?e.key.toLowerCase():e.key;if(['w','a','s','d','q','e','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Shift'].includes(k)){e.preventDefault();
+ if(k==='ArrowLeft'||k==='ArrowRight'){walk.yaw+=(k==='ArrowLeft'?0.06:-0.06);req();return;}walk.keys[k]=true;loop();}});
+window.addEventListener('keyup',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;delete walk.keys[k];});
 let raf=0;function req(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw();});}
 // ---------------------------------------------------------------- input
 let drag=null,pts=new Map(),moved=0;
@@ -245,8 +267,10 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(
 cv.addEventListener('pointermove',e=>{
  if(!pts.has(e.pointerId)){hover(e);return;}
  const prev=pts.get(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(walk.on&&pts.size>=2)return;
  if(pts.size>=2){const d=pinchDist(),c=pinchCtr();if(drag&&drag.d0){cam.dist=Math.max(2,Math.min(2000,cam.dist*drag.d0/d));panBy(c.x-drag.c0.x,c.y-drag.c0.y);drag.d0=d;drag.c0=c;moved=99;req();}return;}
  const dx=e.clientX-prev.x,dy=e.clientY-prev.y;moved+=Math.abs(dx)+Math.abs(dy);if(!drag)return;
+ if(walk.on){snapm.style.display='none';walk.yaw+=dx*0.0045;walk.pitch=Math.max(-1.45,Math.min(1.45,walk.pitch+dy*0.0045));req();return;}
  if(drag.btn===2||drag.shift||drag.btn===1)panBy(dx,dy);else{snapm.style.display='none';cam.az-=dx*0.4;cam.el=Math.max(2,Math.min(89.9,cam.el+dy*0.4));if(cam.ortho&&cam.el<89){cam.ortho=false;syncUI();}}
  req();});
 function pinchDist(){if(pts.size<2)return 0;const a=[...pts.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
@@ -260,8 +284,8 @@ cv.addEventListener('pointerup',e=>{const was=pts.size;pts.delete(e.pointerId);
   else{if(h){showPick(h);showSnapMark(h);}else{picks=[];selEl=null;renderPop();showSnapMark(null);}req();}}
  if(pts.size===0)drag=null;});
 cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);drag=null;});
-cv.addEventListener('wheel',e=>{e.preventDefault();snapm.style.display='none';cam.dist=Math.max(2,Math.min(2000,cam.dist*Math.exp(e.deltaY*0.0012)));req();},{passive:false});
-cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect();const h=pick(e.clientX-r.left,e.clientY-r.top);if(h){cam.tx=h.w[0];cam.ty=h.w[1];cam.tz=h.w[2];req();}});
+cv.addEventListener('wheel',e=>{e.preventDefault();snapm.style.display='none';if(walk.on){walkMove(-e.deltaY*0.012,0,0);req();return;}cam.dist=Math.max(2,Math.min(2000,cam.dist*Math.exp(e.deltaY*0.0012)));req();},{passive:false});
+cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect();const h=pick(e.clientX-r.left,e.clientY-r.top);if(walk.on){if(h){const rr=ray(e.clientX-r.left,e.clientY-r.top,matrices());walk.x=h.w[0]-rr.d[0]*0.9;walk.y=h.w[1]-rr.d[1]*0.9;walk.z=Math.max(h.w[2]-rr.d[2]*0.9,(WFLOOR+0.3)*zEx);if(h.w[2]<=(WFLOOR+0.3)*zEx)walk.z=(WFLOOR+walk.eyeH)*zEx;req();}return;}if(h){cam.tx=h.w[0];cam.ty=h.w[1];cam.tz=h.w[2];req();}});
 let hv=0;function hover(e){const now=performance.now();if(now-hv<45)return;hv=now;const r=cv.getBoundingClientRect();const h=queryAt(e.clientX-r.left,e.clientY-r.top,false);const el=$('hov');
  showSnapMark(h);if(hooks.move)hooks.move(h?infoOf(h):null);
  if(!h){el.textContent='E – , N – , Z –';return;}const i=w2info(h.w);el.textContent='E '+i.E.toFixed(3)+'   N '+i.N.toFixed(3)+'   Z '+i.Z.toFixed(3)+'   ·   '+(h.type!=='Surface'?h.type+' · ':'')+h.el.n;}
@@ -279,6 +303,9 @@ function syncUI(){$('ze').value=zEx;$('zev').textContent=zEx.toFixed(1)+'×';$('
 $('ze').oninput=e=>{zEx=parseFloat(e.target.value);$('zev').textContent=zEx.toFixed(1)+'×';rebuild();picks=[];renderPop();req();};
 $('cut').onchange=e=>{cutOn=e.target.checked;req();};$('cz').oninput=e=>{cutZ=parseFloat(e.target.value);$('czv').textContent=cutZ.toFixed(2);req();};
 $('orth').onchange=e=>{cam.ortho=e.target.checked;req();};
+$('bwalk').onclick=()=>{walk.on?exitWalk():enterWalk();};$('wexit').onclick=exitWalk;
+$('wspd').oninput=e=>{walk.speed=+e.target.value;$('wspv').textContent=walk.speed+' m/s';};
+for(const [id,key] of [['wf','fwd'],['wb','back'],['wl','left'],['wr','right'],['wd','down'],['wu','up']]){const b=$(id);const on=e=>{e.preventDefault();walk.keys[key]=true;loop();},off=()=>{delete walk.keys[key];};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);}
 $('b3').onclick=()=>setView('3d');$('bp').onclick=()=>setView('plan');$('bf').onclick=()=>{fit();req();};
 function surfaceAt(wx,wy){const o=[wx,wy,60*zEx];const r={o,d:[0,0,-1]};let bt=1e12,bel=null,best=null;
  for(const e of EL){if(!vis[e.l])continue;if(!hitBox(r,e.mn,e.mx))continue;const P=e.pos;for(let t=0;t<e.nt;t++){const q=t*9;
@@ -326,6 +353,6 @@ $('team').textContent=C.team;document.title=C.team+' – '+C.title;$('ttl').text
 window.addEventListener('resize',req);window.addEventListener('keydown',e=>{if(e.key==='Escape'){picks=[];selEl=null;renderPop();req();}});
 if(window.innerWidth<700)$('panel').classList.add('hide');
 rebuild();fit();syncUI();
-window.__viewer={project:w=>project(w,matrices()),cam,pick,snapAt,queryAt,infoOf,hooks,setSecLine,w2info,loc2w,loc2en,en2loc,loc2w,req,draw,D,C,vis,get EL(){return EL;},get zEx(){return zEx;},get mode(){return mode;},get bounds(){return bounds;},setMode(m){mode=m;rebuild();syncUI();},showPick,setZ(z){zEx=z;rebuild();},gpsPos,gps,setView,fit,get snapOn(){return snapOn;},set snapOn(v){snapOn=v;syncSnapUI();}};
+window.__viewer={walk,project:w=>project(w,matrices()),cam,pick,snapAt,queryAt,infoOf,hooks,setSecLine,w2info,loc2w,loc2en,en2loc,loc2w,req,draw,D,C,vis,get EL(){return EL;},get zEx(){return zEx;},get mode(){return mode;},get bounds(){return bounds;},setMode(m){mode=m;rebuild();syncUI();},showPick,setZ(z){zEx=z;rebuild();},gpsPos,gps,setView,fit,get snapOn(){return snapOn;},set snapOn(v){snapOn=v;syncSnapUI();}};
 document.dispatchEvent(new Event('tankready'));
 })();

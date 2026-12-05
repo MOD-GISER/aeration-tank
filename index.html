@@ -48,14 +48,19 @@ button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 #snapm::after{content:attr(data-t);position:absolute;left:18px;top:-18px;font:600 11px system-ui,sans-serif;color:#0b6b3f;background:#fffd;border-radius:4px;padding:0 4px;white-space:nowrap}
 .lab.s{color:#fff;background:#ff7a00;border-radius:4px;padding:1px 6px}
 .lab.gps{width:16px;height:16px;border-radius:50%;background:#1f6feb;border:3px solid #fff;box-shadow:0 0 0 3px #1f6feb66}
+#walkhud{display:none;position:fixed;left:50%;bottom:44px;transform:translateX(-50%);flex-direction:column;gap:6px;background:rgba(255,255,255,.94);border:1px solid #d5dbe2;border-radius:12px;padding:8px 10px;z-index:30;max-width:96vw;box-shadow:0 4px 18px rgba(0,0,0,.18)}
+#walkhud .wrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+.wpad{display:flex;gap:4px}.wpad button{min-width:38px;padding:6px 0;touch-action:none;user-select:none}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas><div id="labs"></div>
 <div id="top">
   <div id="brand"><div id="team"></div><div id="ttl"></div><div id="sub"></div></div>
-  <div id="tools"><button id="b3">3D</button><button id="bp">Plan</button><button id="bf">Fit</button><button id="bsn" class="on" title="Snap to endpoints, midpoints, centres and edges">Snap</button><button id="bsec" title="Draw a section line">Section</button><button id="bloc" title="Show my position on the model">My location</button><button id="tg">Layers ▾</button></div>
+  <div id="tools"><button id="b3">3D</button><button id="bp">Plan</button><button id="bf">Fit</button><button id="bsn" class="on" title="Snap to endpoints, midpoints, centres and edges">Snap</button><button id="bwalk" title="Walk through the model (walls are solid; hide a layer to walk through it)">Walk</button><button id="bsec" title="Draw a section line">Section</button><button id="bloc" title="Show my position on the model">My location</button><button id="tg">Layers ▾</button></div>
 </div>
+<div id="walkhud"><div class="wrow"><b>Walk</b><span class="small">drag = look · W A S D / arrows = move · Q E = down / up · Shift = fast · double-click = go there · walls are solid: hide a layer to walk through it</span><button id="wexit">Exit</button></div>
+<div class="wrow"><div class="wpad"><button id="wl">◀</button><button id="wf">▲</button><button id="wb">▼</button><button id="wr">▶</button><button id="wd">⤓</button><button id="wu">⤒</button></div><label class="small" style="display:flex;gap:6px;align-items:center"><span id="wspv">4 m/s</span><input type="range" id="wspd" min="1" max="20" step="1" value="4"></label></div></div>
 <div id="panel">
   <h3>Layers</h3><div id="layers"></div>
   <h3>Display</h3>
