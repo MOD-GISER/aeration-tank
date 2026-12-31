@@ -23,7 +23,7 @@ var X={
 'Easting':'الإحداثي الشرقي (E)','Northing':'الإحداثي الشمالي (N)',
 // layers
 'Raft (top +1.15)':'اللبشة (منسوب السطح +1.15)','PCC (blinding)':'الخرسانة العادية (طبقة النظافة)',
-'Baffle walls':'حوائط التحويل (الحواجز)','Columns C3 (baffles)':'أعمدة C3 (الحواجز)',
+'Baffle walls':'حوائط التحويل (بافل)','Columns C3 (baffles)':'أعمدة C3 (بافل)',
 'Inlet channels (north, west leg, T2 troughs, north end wall)':'قنوات الدخول (الشمالية، الضلع الغربي، مزاريب T2، الجدار الطرفي الشمالي)',
 'Outlet channels (south, T1 troughs, south end wall)':'قنوات الخروج (الجنوبية، مزاريب T1، الجدار الطرفي الجنوبي)',
 'Distribution chamber (plan walls; top level assumed)':'غرفة التوزيع (حوائط من المسقط؛ منسوب القمة مفترض)',
