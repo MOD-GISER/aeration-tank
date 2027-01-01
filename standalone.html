@@ -811,7 +811,10 @@ var P=[
  if(E.NAMES)E.NAMES.forEach(function(r){NAMES.unshift(r);});if(E.P)P.unshift.apply(P,E.P);})();
 var NAMES_G=NAMES.map(function(r){return [new RegExp(r[0].source.replace(/^\^/,'').replace(/\$$/,''),'g'),r[1]];});
 var UNIT=[[/(\d) m\/s/g,'$1 م/ث'],[/(\d) m(?![\w\/])/g,'$1 م'],[/(\d) cm(?!\w)/g,'$1 سم']];
-function tr(s){
+var LRUN=/[A-Za-z0-9+\-–−.°×\/@%][A-Za-z0-9+\-–−.,°×\/@%:#]*(?: +[A-Za-z0-9+\-–−.°×\/@%][A-Za-z0-9+\-–−.,°×\/@%:#]*)*/g;
+function iso(o){return /[\u0600-\u06FF]/.test(o)?o.replace(LRUN,function(m){return '\u2066'+m.replace(/ +/g,'\u00A0')+'\u2069';}):o;}
+function tr(s,raw){var o=tr0(s);return(raw||o===s)?o:iso(o);}
+function tr0(s){
  if(lang!=='ar'||typeof s!=='string')return s;
  var t=s.trim();if(!t)return s;
  if(X.hasOwnProperty(t))return s.replace(t,X[t]);
@@ -859,20 +862,28 @@ var mo=new MutationObserver(function(ms){
 });
 // ---- canvas text (section drawing) ---------------------------------------------------
 var P2D=window.CanvasRenderingContext2D&&CanvasRenderingContext2D.prototype;
-if(P2D){['fillText','strokeText','measureText'].forEach(function(f){var o=P2D[f];P2D[f]=function(t){var a=arguments;if(lang==='ar'&&typeof t==='string'){a=Array.prototype.slice.call(arguments);a[0]=tr(t);}return o.apply(this,a);};});}
+if(P2D){['fillText','strokeText','measureText'].forEach(function(f){var o=P2D[f];P2D[f]=function(t){var a=arguments;if(lang==='ar'&&typeof t==='string'){a=Array.prototype.slice.call(arguments);a[0]=tr(t,true);}return o.apply(this,a);};});}
 // ---- apply / button ---------------------------------------------------------------------
 function css(){
  var s=document.createElement('style');
- s.textContent='body.ar #brand,body.ar #panel,body.ar #pop,body.ar #walkhud,body.ar #secp .sh,body.ar #secr,body.ar #secui{direction:rtl;text-align:right}'
- +'body.ar .row b,body.ar table,body.ar input,body.ar #hov,body.ar #geo,body.ar #ctl,body.ar .opt b,body.ar #secd,body.ar #secdv{direction:ltr;unicode-bidi:plaintext}'
- +'body.ar .opt b{text-align:left}body.ar #brand,body.ar button,body.ar .small{font-family:system-ui,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif}';
+ s.textContent='body.ar{direction:rtl}body.ar #top{direction:ltr}body.ar #brand{direction:rtl}body.ar #tools{direction:ltr}body.ar #tools button{padding:6px 9px;font-size:13px}'
+ +'body.ar canvas,body.ar input,body.ar select,body.ar table,body.ar .gr input{direction:ltr}'
+ +'body.ar input[type=text],body.ar input:not([type]){text-align:left}'
+ +'body.ar table{text-align:right}body.ar .row b,body.ar .opt b{unicode-bidi:plaintext}body.ar .opt b{text-align:left}'
+ +'body.ar #pop,body.ar #panel,body.ar #brand,body.ar #secp .sh,body.ar #secr{text-align:right}'
+ +'body.ar button,body.ar .small,body.ar #brand{font-family:system-ui,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif}';
  document.head.appendChild(s);
+}
+function fitPanel(){ // keep the side panel below the toolbar when the toolbar wraps onto a second row
+ var t=document.getElementById('tools'),p=document.getElementById('panel');if(!t||!p)return;
+ var top=Math.max(68,Math.ceil(t.getBoundingClientRect().bottom+8));
+ p.style.top=top+'px';p.style.maxHeight='calc(100% - '+(top+12)+'px)';
 }
 function apply(){
  document.body.classList.toggle('ar',lang==='ar');
  document.documentElement.lang=lang;
  var b=document.getElementById('blang');if(b){b.textContent=lang==='ar'?'EN':'عربي';b.title=lang==='ar'?'Switch to English':'التبديل إلى العربية';b.setAttribute('data-keep','1');}
- runAll();
+ runAll();fitPanel();
  try{window.dispatchEvent(new Event('resize'));}catch(e){}
 }
 function init(){
@@ -883,6 +894,7 @@ function init(){
  bl.onclick=function(){lang=lang==='ar'?'en':'ar';try{localStorage.setItem(LS,lang);}catch(e){}apply();redrawSection();};
  mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','data-t']});
  apply();
+ window.addEventListener('resize',fitPanel);setTimeout(fitPanel,300);setTimeout(fitPanel,1500);
 }
 function redrawSection(){ // repaint canvas-based section labels in the new language
  try{var s=document.getElementById('secfit');if(s&&document.getElementById('secp')&&getComputedStyle(document.getElementById('secp')).display!=='none'){window.dispatchEvent(new Event('resize'));}}catch(e){}
